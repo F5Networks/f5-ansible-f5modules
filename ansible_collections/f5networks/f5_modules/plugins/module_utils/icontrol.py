@@ -23,10 +23,7 @@ from ansible.module_utils.urls import urlparse
 from ansible.module_utils.urls import generic_urlparse
 from ansible.module_utils.urls import Request
 
-try:
-    import json as _json
-except ImportError:
-    import simplejson as _json
+import json as _json
 
 from .common import F5ModuleError
 
@@ -86,7 +83,7 @@ print(resp.json())
 ```
 """
 
-from ansible.module_utils.six.moves.urllib.error import HTTPError
+from urllib.error import HTTPError
 
 from .constants import (
     LOGOUT, BASE_HEADERS
@@ -153,6 +150,7 @@ class iControlRestSession(object):
             cookies=cookies
         )
         self.last_url = None
+        self.on_unauthorized = None
 
     def get_headers(self, result):
         try:
@@ -168,6 +166,12 @@ class iControlRestSession(object):
         response.msg = "OK (%s bytes)" % response.headers.get('Content-Length', 'unknown')
 
     def send(self, method, url, **kwargs):
+        response = self._send(method, url, **kwargs)
+        if response.status == 401 and self.on_unauthorized is not None and self.on_unauthorized(self):
+            response = self._send(method, url, **kwargs)
+        return response
+
+    def _send(self, method, url, **kwargs):
         response = Response()
 
         # Set the last_url called

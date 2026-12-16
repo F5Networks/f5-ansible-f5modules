@@ -4,6 +4,46 @@ F5Networks F5\_Modules Collection Release Notes
 
 .. contents:: Topics
 
+v1.46.0
+=======
+
+Bugfixes
+--------
+
+- bigip_dns_cache_resolver, bigip_dns_cache_transparent, bigip_dns_cache_validating_resolver - reject invalid local-zone and response-policy-zone entries and boolean values instead of silently accepting malformed raw input.
+- Fix issue in the bigip terminal plugin where long device prompts (for example, those decorated with HA/cfg-sync status or long service account names) could be wrapped by the terminal before 'stty cols' widened the pty. This could inject a CR/LF into the prompt (splitting "tmos" into "tmo\r\ns"), causing tmos detection to fail and the wrong branch of on_open_shell() to run, sending a malformed stty command to tmsh and raising a "Syntax Error".
+- bigip_dns_cache_resolver, bigip_dns_cache_transparent, bigip_dns_cache_validating_resolver - qualify relative ``app_service`` names and treat device-reported ``none`` values for ``app_service`` and ``description`` as unset, preventing unnecessary changes.
+- bigip_device_info - Ignore 404 responses when querying virtual-server stats for GTM servers whose virtual-server names contain spaces or encoded spaces.
+- bigip_gtm_topology_region - Support spaces in region names and member values when managing topology regions.
+- Allow underscores in GTM Wide IP names, which are valid in DNS names and the BIG-IP
+
+Minor Changes
+-------------
+
+- bigip_device_info - add ``expand_subcollections`` parameter to toggle the ``expandSubcollections`` API query parameter (default ``true`` preserves existing behavior). When set to ``false``, subcollection data is fetched via individual API calls instead of inline expansion, which can improve performance for large configurations. Applies to device-groups, gtm-a-pools, gtm-aaaa-pools, gtm-cname-pools, gtm-mx-pools, gtm-naptr-pools, gtm-srv-pools, gtm-servers, ltm-pools, snat-pools, ltm-policies, virtual-servers, vlans, and management-routes subsets.
+- bigip_ucs_fetch - increase ``async_timeout`` parameter maximum from 1800 to 3600 seconds to support large-scale UCS backup operations that exceed 30 minutes.
+- bigip_ucs_fetch - add configurable ``timeout`` parameter for HTTP read operations during UCS generation, compression, and transfer. Defaults to 300 seconds. The BIG-IP token lifetime is the longer of this value and the provider ``timeout``. The provider ``timeout`` and ``F5_TIMEOUT`` do not change the HTTP session timeout for this module.
+- iControl - when BIG-IP returns HTTP 401, log in again with the same provider credentials and retry the request once. Token lifetime is the longer of the session timeout and the provider ``timeout``.
+- all modules - add ``session_timeout`` option to override the HTTP session timeout for a task. Precedence is ``session_timeout``, then the module default timeout, then the provider ``timeout``, then ``F5_TIMEOUT``, then 120 seconds.
+- iControl - make HTTP request timeout configurable by passing ``timeout`` from provider dict to iControlRestSession initialization. All modules can now specify timeout via provider, or via the ``F5_TIMEOUT`` environment variable (must be an integer; a non-integer value raises an error).
+- bigiq - the HTTP session timeout now defaults to 120 seconds when no provider ``timeout`` is set. Previously the session had no timeout.
+- bigip_dns_cache_resolver - new options ``description``, ``app_service``, ``allowed_query_time``, ``local_zones``, ``max_concurrent_queries``, ``max_concurrent_tcp``, ``max_concurrent_udp``, ``msg_cache_size``, ``nameserver_cache_count``, ``nameserver_min_rtt``, ``nameserver_ttl``, ``randomize_query_name_case``, ``response_policy_zones``, ``root_hints``, ``rrset_cache_size``, ``rrset_rotate``, ``unwanted_query_reply_threshold``, ``use_ipv4``, ``use_ipv6``, ``use_tcp``, and ``use_udp``, so that every property of a resolver cache can be managed.
+- bigip_dns_cache_resolver - ``forward_zones`` now also accepts an empty list to remove all forward zones, compares zone names without regard to case, rejects duplicate zone names, and sends the nameservers of IPv6 addresses as ``address.port``, the format the BIG-IP documents.
+- bigip_dns_cache_resolver - the documented examples and return values now describe the module, replacing placeholder entries.
+- bigip_dns_cache_transparent - new module to manage transparent DNS caches, including ``local_zones``, ``response_policy_zones`` (with ``logs_and_stats_only``), ``rrset_rotate``, the cache sizes, ``description``, and ``app_service``.
+- bigip_dns_cache_validating_resolver - new module to manage validating resolver DNS caches, including ``trust_anchors``, ``ignore_cd``, ``key_cache_size``, ``prefetch_key``, ``forward_zones``, ``local_zones``, and ``response_policy_zones`` (with ``logs_and_stats_only``).
+- bigip_dns_cache_resolver, bigip_dns_cache_transparent, bigip_dns_cache_validating_resolver - ``local_zones`` manages local-zone names, types, and resource records.
+- bigip_dns_zone - new ``description`` and ``app_service`` options.
+- bigip_dns_nameserver - new ``description`` and ``app_service`` options.
+- bigip_dns_tsig_key - new module to create, update, and delete the TSIG keys used by DNS Express zones and nameservers, with ``algorithm``, ``secret``, ``update_secret``, ``description``, and ``app_service`` options.
+- bigip_dns_cache_resolver, bigip_dns_cache_transparent, bigip_dns_cache_validating_resolver - support local-zone resource records for response-policy walled gardens. Record changes use tmsh through the BIG-IP bash utility with strict input validation. Existing records on retained zones are preserved when omitted.
+- bigip_gtm_topology_record - new options ``description``, ``order`` and ``app_service``. The BIG-IP only applies a change of the order while ``topology_longest_match`` is disabled, so the module fails when asked to change the order of an existing record while it is enabled.
+- bigip_gtm_topology_region - new options ``description`` and ``app_service``. They are set through the REST API, so their values are never passed to a shell.
+- bigip_gtm_global_settings_load_balancing - new module to manage the global load balancing settings of BIG-IP DNS, including ``topology_longest_match``, ``topology_prefer_edns0_client_subnet``, ``topology_allow_zero_scores``, the QoS factors, and the response sent when load balancing fails.
+- bigip_gtm_prober_pool - new module to create, update, and delete GTM prober pools, manage their ordered ``members``, and set ``lb_method``, ``description``, and ``state``.
+- all modules, module_utils and plugins - stop importing ``ansible.module_utils.six``, ``ansible.module_utils._text`` and ``ansible.module_utils.common._collections_compat``, which are deprecated in ansible-core 2.21 and removed in ansible-core 2.24. The collection now uses the Python standard library and ``ansible.module_utils.common.text.converters`` instead, which removes the related deprecation warnings and keeps the collection working on ansible-core 2.24.
+- Removed legacy simplejson and ordereddict fallbacks and dependencies; the collection requires Python 3.10 or later.
+
 v1.45.0
 =======
 
